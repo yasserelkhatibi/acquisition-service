@@ -1,0 +1,23 @@
+{
+  "name": "acquisition-service",
+  "version": "1.0.0",
+  "description": "",
+  "homepage": "https://github.com/irenfonseca/acquisition-service#readme",
+  "bugs": {
+    "url": "https://github.com/irenfonseca/acquisition-service/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/irenfonseca/acquisition-service.git"
+  },
+  "type": "commonjs",
+  "main": "server",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "mongoose": "^9.13.2"
+  }
+}
