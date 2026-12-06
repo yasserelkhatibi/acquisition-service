@@ -34,17 +34,26 @@ async function createSample(req, res) {
 
     } catch (error) {
 
-        if (error.code === 'NOT_IMPLEMENTED') {
-            return res.status(501).json({
-                message: error.message
-            });
-        }
-
         console.error(error);
 
-        res.status(500).json({
-            message: 'Internal server error'
-        });
+        // Contrato: 504 si la API externa no responde a tiempo,
+        // 502 si la API externa falla o devuelve datos inválidos,
+        // 500 para errores internos (configuración, MongoDB...).
+        const errorMessage = error?.message || '';
+
+        const status = errorMessage === 'KUNNA_TIMEOUT'
+            ? 504
+            : errorMessage.startsWith('KUNNA_')
+                ? 502
+                : 500;
+
+        const message = status === 504
+            ? 'External API timeout'
+            : status === 502
+                ? 'External API error'
+                : 'Internal server error';
+
+        res.status(status).json({ message });
     }
 }
 

@@ -1,5 +1,8 @@
 const DEFAULT_KUNNA_URL = 'https://api.kunna.io/openapi/measurements/query/data';
 
+// Tiempo máximo de espera para la API externa (ms)
+const KUNNA_TIMEOUT_MS = Number(process.env.KUNNA_TIMEOUT_MS) || 15000;
+
 /**
  * Calcula el rango temporal [start, end) y la fecha objetivo de predicción.
  * Si son las 23:00 o más, se predice mañana; si no, hoy.
@@ -58,17 +61,34 @@ async function fetchKunna(timeStart, timeEnd) {
         }
     };
 
-    const response = await fetch(url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(body)
-    });
+    let response;
+
+    try {
+        response = await fetch(url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(KUNNA_TIMEOUT_MS)
+        });
+    } catch (error) {
+        if (error.name === 'TimeoutError' || error.name === 'AbortError') {
+            throw new Error('KUNNA_TIMEOUT');
+        }
+        throw new Error(`KUNNA_UNREACHABLE:${error.message}`);
+    }
 
     if (!response.ok) {
         throw new Error(`KUNNA_BAD_STATUS:${response.status}`);
     }
 
-    const json = await response.json();
+    let json;
+
+    try {
+        json = await response.json();
+    } catch (error) {
+        throw new Error('KUNNA_INVALID_RESULT');
+    }
+
     if (!Array.isArray(json?.data?.records)) {
         throw new Error('KUNNA_INVALID_RESULT');
     }
@@ -94,7 +114,7 @@ function processMeasurements(data) {
         .sort((a, b) => b.timestamp - a.timestamp);
 
     if (measurements.length < 3) {
-        throw new Error(`Expected at least 3 measurements from KUNNA, got ${measurements.length}`);
+        throw new Error(`KUNNA_INSUFFICIENT_DATA: expected at least 3 measurements, got ${measurements.length}`);
     }
 
     return measurements.slice(0, 3);
